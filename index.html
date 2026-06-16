@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BhuMe Cadastre Boundary Comparison Portal</title>
+    
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Google Fonts: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --bg-sidebar: rgba(15, 17, 23, 0.85);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-cyan: #06b6d4;
+            --accent-red: #ef4444;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-hover: rgba(255, 255, 255, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* Sidebar Styling */
+        #sidebar {
+            width: 400px;
+            height: 100vh;
+            background: var(--bg-sidebar);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+            overflow-y: auto;
+        }
+
+        .header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(0, 0, 0, 0) 100%);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            color: var(--accent-cyan);
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #9ca3af);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .section {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .section-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #ffffff;
+        }
+
+        .section-title i {
+            color: var(--accent-cyan);
+        }
+
+        /* Village Metadata Cards */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 10px 12px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .info-card-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .info-card-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        /* Opacity Sliders & Control Checks */
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .control-row:hover {
+            background: var(--card-hover);
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .layer-label {
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .layer-color-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex-grow: 1;
+            accent-color: var(--accent-cyan);
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .slider-val {
+            font-size: 11px;
+            color: var(--text-secondary);
+            width: 30px;
+            text-align: right;
+            font-family: monospace;
+        }
+
+        /* Quick Presets styling */
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: rgba(6, 182, 212, 0.1);
+            border-color: rgba(6, 182, 212, 0.3);
+            color: #ffffff;
+        }
+
+        .btn.active {
+            background: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+            color: #000000;
+        }
+
+        /* Search input */
+        .search-container {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            color: #ffffff;
+            padding: 10px 14px 10px 36px;
+            border-radius: 8px;
+            outline: none;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .clear-search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 14px;
+            cursor: pointer;
+            display: none;
+        }
+
+        /* Autocomplete Suggestions */
+        .suggestions-box {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #11131a;
+            border: 1px solid var(--border-color);
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1010;
+            display: none;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .suggestion-item {
+            padding: 8px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255,255,255,0.02);
+            transition: background 0.2s;
+        }
+
+        .suggestion-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--accent-cyan);
+        }
+
+        /* Detail Card */
+        #detail-card {
+            display: none;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .detail-panel {
+            background: linear-gradient(180deg, rgba(6, 182, 212, 0.05) 0%, rgba(0,0,0,0) 100%);
+            border: 1px solid rgba(6, 182, 212, 0.15);
+            border-radius: 10px;
+            padding: 16px;
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .plot-badge {
+            background: rgba(6, 182, 212, 0.2);
+            color: var(--accent-cyan);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 16px;
+            border: 1px solid rgba(6, 182, 212, 0.3);
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 12px;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: var(--text-secondary);
+        }
+
+        .detail-value {
+            font-weight: 500;
+            color: #ffffff;
+        }
+
+        .badge-status {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .badge-status.corrected {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-status.flagged {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .badge-status.original {
+            background: rgba(156, 163, 175, 0.2);
+            color: #9ca3af;
+            border: 1px solid rgba(156, 163, 175, 0.3);
+        }
+
+        /* Holdings list in Detail */
+        .holdings-container {
+            margin-top: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            padding: 10px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .holdings-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .holding-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+        }
+
+        .holding-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Color Picker Styling */
+        .color-picker {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background-color: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            margin-left: 8px;
+            flex-shrink: 0;
+            align-self: center;
+        }
+        .color-picker::-webkit-color-swatch {
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+            padding: 0;
+        }
+        .color-picker::-moz-color-swatch {
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.5);
+            padding: 0;
+        }
+
+        .custom-layer-row {
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 8px;
+            margin-top: 8px;
+        }
+        .delete-layer-btn:hover {
+            color: #ef4444 !important;
+        }
+
+
+        /* Map Canvas */
+        #map-container {
+            flex-grow: 1;
+            height: 100vh;
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+            background: #090a0f;
+        }
+
+        /* Drag and Drop Box */
+        #drop-zone {
+            position: absolute;
+            bottom: 40px;
+            right: 20px;
+            background: rgba(15, 17, 23, 0.85);
+            backdrop-filter: blur(12px);
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            z-index: 1000;
+            width: 280px;
+            transition: all 0.3s;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: block;
+        }
+
+        #drop-zone.hover {
+            border-color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.08);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+        }
+
+        .drop-icon {
+            font-size: 28px;
+            color: var(--accent-cyan);
+            margin-bottom: 8px;
+        }
+
+        .drop-text {
+            font-size: 12px;
+            color: var(--text-primary);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .drop-subtext {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        /* Warning alert banner when API fails */
+        #api-alert {
+            position: absolute;
+            bottom: 20px;
+            left: 420px;
+            right: 20px;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            backdrop-filter: blur(8px);
+            color: #fca5a5;
+            padding: 12px 18px;
+            border-radius: 8px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        #api-alert i {
+            margin-right: 10px;
+            color: #ef4444;
+            font-size: 16px;
+        }
+
+        .close-alert {
+            cursor: pointer;
+            font-weight: 700;
+            padding-left: 15px;
+            opacity: 0.8;
+        }
+
+        .close-alert:hover {
+            opacity: 1;
+        }
+
+        /* Leaflet custom styling */
+        .leaflet-bar {
+            border: 1px solid var(--border-color) !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+        }
+        .leaflet-bar a {
+            background-color: #11131a !important;
+            color: #ffffff !important;
+            border-bottom: 1px solid var(--border-color) !important;
+            transition: background 0.2s;
+        }
+        .leaflet-bar a:hover {
+            background-color: var(--card-hover) !important;
+            color: var(--accent-cyan) !important;
+        }
+        .leaflet-popup-content-wrapper {
+            background: #11131a !important;
+            color: #ffffff !important;
+            border: 1px solid var(--border-color);
+            border-radius: 8px !important;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important;
+        }
+        .leaflet-popup-tip {
+            background: #11131a !important;
+            border: 1px solid var(--border-color);
+        }
+        .popup-title {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--accent-cyan);
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 4px;
+        }
+        .popup-row {
+            font-size: 11px;
+            margin-bottom: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+        <div class="header">
+            <div class="logo-container">
+                <i class="fa-solid fa-map-location-dot logo-icon"></i>
+                <h1>BhuMe Portal</h1>
+            </div>
+            <div class="subtitle">Boundary Comparison & Verification</div>
+        </div>
+
+        <!-- Village info -->
+        <div class="section" id="village-info-section">
+            <div class="section-title">
+                <i class="fa-solid fa-circle-info"></i> Village Summary
+            </div>
+            <div class="info-grid">
+                <div class="info-card">
+                    <span class="info-card-label">Village</span>
+                    <span class="info-card-value" id="val-village-name">Loading...</span>
+                </div>
+                <div class="info-card">
+                    <span class="info-card-label">Total Plots</span>
+                    <span class="info-card-value" id="val-total-plots">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Comparison Presets -->
+        <div class="section">
+            <div class="section-title">
+                <i class="fa-solid fa-sliders"></i> Comparison Presets
+            </div>
+            <div class="preset-buttons">
+                <button class="btn" onclick="applyPreset('sat-vs-cad')">
+                    <i class="fa-solid fa-image"></i> Sat vs Cadastre
+                </button>
+                <button class="btn" onclick="applyPreset('hints-vs-cad')">
+                    <i class="fa-solid fa-route"></i> Hints vs Cadastre
+                </button>
+                <button class="btn" onclick="applyPreset('compare-cad')">
+                    <i class="fa-solid fa-shuffle"></i> Orig vs Corrected
+                </button>
+                <button class="btn" id="btn-reset-preset" onclick="applyPreset('reset')">
+                    <i class="fa-solid fa-rotate-left"></i> Reset Layers
+                </button>
+            </div>
+        </div>
+
+        <!-- Layer Manager Controls -->
+        <div class="section">
+            <div class="section-title">
+                <i class="fa-solid fa-layer-group"></i> Layer Stack & Opacity
+            </div>
+            <div class="control-group">
+                
+                <!-- Imagery.tif Slider -->
+                <div class="control-row" id="row-imagery-tif">
+                    <div class="control-header">
+                        <label class="layer-label">
+                            <input type="checkbox" id="check-imagery-tif" checked onchange="toggleLayer('imagery')">
+                            Local Imagery (imagery.tif)
+                        </label>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="slide-imagery-tif" min="0" max="100" value="100" oninput="updateOpacity('imagery', this.value)">
+                        <span class="slider-val" id="val-imagery-tif">100%</span>
+                    </div>
+                </div>
+
+                <!-- Boundaries.tif Slider -->
+                <div class="control-row" id="row-boundaries-tif" style="display:none;">
+                    <div class="control-header">
+                        <label class="layer-label">
+                            <input type="checkbox" id="check-boundaries-tif" checked onchange="toggleLayer('boundaries')">
+                            <span class="layer-color-dot" style="background:#06b6d4;"></span>
+                            Boundary Hints (boundaries.tif)
+                        </label>
+                    </div>
+                    <div class="slider-container">
+                        <input type="range" id="slide-boundaries-tif" min="0" max="100" value="60" oninput="updateOpacity('boundaries', this.value)">
+                        <span class="slider-val" id="val-boundaries-tif">60%</span>
+                    </div>
+                </div>
+
+                <!-- Original Cadastre (input.geojson) Slider -->
+                <div class="control-row">
+                    <div class="control-header">
+                        <label class="layer-label">
+                            <input type="checkbox" id="check-input-geojson" checked onchange="toggleLayer('input')">
+                            <span class="layer-color-dot" id="dot-input" style="background:#ef4444;"></span>
+                            Original Cadastre
+                        </label>
+                    </div>
+                    <div class="slider-container" style="display:flex; align-items:center; gap:8px;">
+                        <input type="range" id="slide-input-geojson" min="0" max="100" value="80" oninput="updateOpacity('input', this.value)" style="flex-grow:1;">
+                        <span class="slider-val" id="val-input-geojson" style="width:32px; text-align:right;">80%</span>
+                        <input type="color" class="color-picker" id="color-input" value="#ef4444" onchange="updateColor('input', this.value)">
+                    </div>
+                </div>
+
+                <!-- Predictions (predictions.geojson) Slider -->
+                <div class="control-row" id="row-predictions" style="display:none;">
+                    <div class="control-header">
+                        <label class="layer-label">
+                            <input type="checkbox" id="check-predictions" checked onchange="toggleLayer('predictions')">
+                            <span class="layer-color-dot" id="dot-predictions" style="background:#10b981;"></span>
+                            Corrected Cadastre
+                        </label>
+                    </div>
+                    <div class="slider-container" style="display:flex; align-items:center; gap:8px;">
+                        <input type="range" id="slide-predictions" min="0" max="100" value="80" oninput="updateOpacity('predictions', this.value)" style="flex-grow:1;">
+                        <span class="slider-val" id="val-predictions" style="width:32px; text-align:right;">80%</span>
+                        <input type="color" class="color-picker" id="color-predictions" value="#10b981" onchange="updateColor('predictions', this.value)">
+                    </div>
+                </div>
+
+                <!-- Example Truths Slider -->
+                <div class="control-row" id="row-truths" style="display:none;">
+                    <div class="control-header">
+                        <label class="layer-label">
+                            <input type="checkbox" id="check-truths" checked onchange="toggleLayer('truths')">
+                            <span class="layer-color-dot" id="dot-truths" style="background:#3b82f6;"></span>
+                            Example Truths
+                        </label>
+                    </div>
+                    <div class="slider-container" style="display:flex; align-items:center; gap:8px;">
+                        <input type="range" id="slide-truths" min="0" max="100" value="90" oninput="updateOpacity('truths', this.value)" style="flex-grow:1;">
+                        <span class="slider-val" id="val-truths" style="width:32px; text-align:right;">90%</span>
+                        <input type="color" class="color-picker" id="color-truths" value="#3b82f6" onchange="updateColor('truths', this.value)">
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Custom GeoJSON Layers -->
+        <div class="section" id="custom-layers-section">
+            <div class="section-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <span><i class="fa-solid fa-file-shield"></i> Custom GeoJSON Layers</span>
+                <button class="btn" onclick="document.getElementById('custom-geojson-picker').click()" style="padding: 4px 8px; font-size: 11px; margin: 0; height: auto;">
+                    <i class="fa-solid fa-plus"></i> Add Layer
+                </button>
+            </div>
+            <input type="file" id="custom-geojson-picker" style="display:none;" accept=".geojson,.json" onchange="loadCustomGeoJsonFile(this.files)">
+            <div id="custom-layers-list">
+                <!-- Loaded custom layers will appear here dynamically -->
+                <div id="no-custom-layers" style="font-size: 11px; color: var(--text-secondary); text-align: center; padding: 10px 0;">
+                    No custom layers loaded yet. Click 'Add Layer' or drag-and-drop a file onto the map.
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Search Plot -->
+        <div class="section">
+            <div class="section-title">
+                <i class="fa-solid fa-magnifying-glass"></i> Search Plots
+            </div>
+            <div class="search-container">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" class="search-input" id="search-input" placeholder="Type Plot Number (e.g. 100, 10)..." oninput="onSearchChange(this.value)">
+                <i class="fa-solid fa-xmark clear-search-icon" id="clear-search-btn" onclick="clearSearch()"></i>
+                <div class="suggestions-box" id="suggestions-box"></div>
+            </div>
+        </div>
+
+        <!-- Selected Plot Details Card -->
+        <div class="section" id="detail-card">
+            <div class="section-title">
+                <i class="fa-solid fa-circle-nodes"></i> Plot Details
+            </div>
+            <div class="detail-panel">
+                <div class="detail-header">
+                    <div>
+                        <span class="subtitle">Plot Number</span>
+                        <div style="margin-top:2px;" class="plot-badge" id="detail-plot-num">-</div>
+                    </div>
+                    <span class="badge-status corrected" id="detail-status">Status</span>
+                </div>
+
+                <div class="detail-row">
+                    <span class="detail-label">Map Area</span>
+                    <span class="detail-value" id="detail-map-area">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Recorded Area</span>
+                    <span class="detail-value" id="detail-recorded-area">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Pot Kharaba</span>
+                    <span class="detail-value" id="detail-pot-kharaba">-</span>
+                </div>
+                <div class="detail-row" id="detail-row-conf" style="display:none;">
+                    <span class="detail-label">Confidence Score</span>
+                    <span class="detail-value" id="detail-conf" style="color:var(--accent-green);font-weight:bold;">-</span>
+                </div>
+                <div class="detail-row" id="detail-row-note" style="display:none; flex-direction:column; gap:4px; padding:8px 0 0 0;">
+                    <span class="detail-label">Method/Correction Note</span>
+                    <span class="detail-value" id="detail-note" style="font-weight:normal; color:#d1d5db; line-height: 1.4; background:rgba(0,0,0,0.15); padding:6px; border-radius:4px; margin-top:2px;">-</span>
+                </div>
+
+                <!-- Holdings breakdown -->
+                <div class="holdings-container" id="detail-holdings-box">
+                    <div class="holdings-title">Landholders & Share</div>
+                    <div id="detail-holdings-list">
+                        <!-- populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAP CONTAINER -->
+    <div id="map-container">
+        <div id="map"></div>
+        
+        <!-- Drag and Drop Overlay for Offline fallback -->
+        <div id="drop-zone" onclick="document.getElementById('file-fallback-picker').click()">
+            <div class="drop-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+            <div class="drop-text">Drag & Drop GeoJSON Here</div>
+            <div class="drop-subtext">or click to browse local files</div>
+            <input type="file" id="file-fallback-picker" style="display:none;" multiple accept=".geojson,.json" onchange="handleFallbackFiles(this.files)">
+        </div>
+
+        <!-- API Alert Warning Banner -->
+        <div id="api-alert" style="display:none;">
+            <div>
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <strong>API Offline:</strong> Failed to fetch data from the server. Running in static mode. You can drag and drop your GeoJSON files to overlay them on the map.
+            </div>
+            <span class="close-alert" onclick="document.getElementById('api-alert').style.display='none'">&times;</span>
+        </div>
+    </div>
+
+    <script>
+        // Map and layers
+        let map;
+        let layers = {
+            osm: null,
+            googleSat: null,
+            googleHybrid: null,
+            imagery: null,
+            boundaries: null,
+            input: null,
+            predictions: null,
+            truths: null
+        };
+        
+        let geojsonCache = {
+            input: null,
+            predictions: null,
+            truths: null
+        };
+
+        let activeVillage = null;
+        let selectedFeatureId = null;
+        let plotCenterMapping = {}; // plot_number -> latlng
+        let highlightStyle = {
+            color: '#00ffff',
+            weight: 3.5,
+            fillColor: '#00ffff',
+            fillOpacity: 0.15
+        };
+
+        // Initialize Application
+        document.addEventListener("DOMContentLoaded", function() {
+            initMap();
+            loadVillageInfo();
+            setupDragAndDrop();
+        });
+
+        function initMap() {
+            // Default center if API fails
+            const defaultCenter = [20.254, 74.032]; 
+            map = L.map('map', {
+                zoomControl: true,
+                maxZoom: 22
+            }).setView(defaultCenter, 14);
+
+            // Add standard scale control
+            L.control.scale({ imperial: false }).addTo(map);
+
+            // Base Layers
+            layers.osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                zIndex: 1,
+                attribution: '© OpenStreetMap contributors'
+            });
+
+            // Google Satellite supports up to zoom 22 which is critical for mapping field boundaries
+            layers.googleSat = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                maxZoom: 22,
+                zIndex: 1,
+                attribution: '© Google Maps Satellite'
+            });
+
+            layers.googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                maxZoom: 22,
+                zIndex: 1,
+                attribution: '© Google Maps Hybrid'
+            });
+
+            // Empty layer group to allow hiding satellite/base layer completely (enabled by default)
+            layers.none = L.layerGroup().addTo(map);
+
+            // Layer selector
+            const baseMaps = {
+                "Google Satellite": layers.googleSat,
+                "Google Hybrid": layers.googleHybrid,
+                "OpenStreetMap": layers.osm,
+                "None (Dark Background)": layers.none
+            };
+            L.control.layers(baseMaps, null, { position: 'topright' }).addTo(map);
+        }
+
+        // Load Village Details and datasets
+        function loadVillageInfo() {
+            fetch('/api/info')
+                .then(response => {
+                    if (!response.ok) throw new Error("API Offline");
+                    return response.json();
+                })
+                .then(info => {
+                    activeVillage = info;
+                    document.getElementById('val-village-name').innerText = info.village_slug;
+                    document.getElementById('val-total-plots').innerText = info.total_plots;
+                    
+                    // Adjust map center and bounds
+                    if (info.bounds) {
+                        map.fitBounds(info.bounds);
+                    } else if (info.center) {
+                        map.setView(info.center, 15);
+                    }
+
+                    // Set up Imagery Raster Layer (zIndex 10 to stay above base maps)
+                    layers.imagery = L.tileLayer('/tile/imagery/{z}/{x}/{y}.webp', {
+                        maxZoom: 22,
+                        zIndex: 10,
+                        opacity: 1.0
+                    }).addTo(map);
+
+                    // Set up Boundaries Raster Layer if available (zIndex 20 to stay above imagery)
+                    if (info.has_boundaries) {
+                        document.getElementById('row-boundaries-tif').style.display = 'block';
+                        layers.boundaries = L.tileLayer('/tile/boundaries/{z}/{x}/{y}.webp', {
+                            maxZoom: 22,
+                            zIndex: 20,
+                            opacity: 0.6
+                        }).addTo(map);
+                    }
+
+                    // Load Vector layers
+                    loadGeoJsonLayer('input', '/api/geojson/input', {
+                        style: { color: '#ef4444', weight: 1.5, fillOpacity: 0.08 }
+                    });
+
+                    if (info.has_predictions) {
+                        document.getElementById('row-predictions').style.display = 'block';
+                        loadGeoJsonLayer('predictions', '/api/geojson/predictions', {
+                            style: { color: '#10b981', weight: 2.0, fillOpacity: 0.06 }
+                        });
+                    }
+
+                    if (info.has_truths) {
+                        document.getElementById('row-truths').style.display = 'block';
+                        loadGeoJsonLayer('truths', '/api/geojson/truths', {
+                            style: { color: '#3b82f6', weight: 2.5, fillOpacity: 0.1 }
+                        });
+                    }
+                })
+                .catch(err => {
+                    console.warn("Could not reach backend API, enabling fallback mode.", err);
+                    document.getElementById('api-alert').style.display = 'flex';
+                    document.getElementById('drop-zone').style.display = 'block';
+                    document.getElementById('val-village-name').innerText = "Local Fallback";
+                });
+        }
+
+        // Load GeoJSON and bind mouse events
+        function loadGeoJsonLayer(layerName, url, options) {
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    geojsonCache[layerName] = data;
+                    renderGeoJsonLayer(layerName, data, options);
+                })
+                .catch(err => console.error(`Failed to load ${layerName} GeoJSON:`, err));
+        }
+
+        let activeColors = {
+            input: '#ef4444',
+            predictions: '#10b981',
+            truths: '#3b82f6'
+        };
+
+        function updateColor(layerName, colorCode) {
+            activeColors[layerName] = colorCode;
+            const layer = layers[layerName];
+            if (layer) {
+                if (layer.defaultStyle) {
+                    layer.defaultStyle.color = colorCode;
+                }
+                layer.setStyle({ color: colorCode });
+            }
+            const dot = document.getElementById('dot-' + layerName);
+            if (dot) {
+                dot.style.backgroundColor = colorCode;
+            }
+        }
+
+        function renderGeoJsonLayer(layerName, geojsonData, options) {
+            // Remove if already exists
+            if (layers[layerName]) {
+                map.removeLayer(layers[layerName]);
+            }
+
+            const initialColor = activeColors[layerName] || options.style.color;
+            const defaultStyle = { ...options.style, color: initialColor };
+            activeColors[layerName] = initialColor;
+
+            // Sync color picker UI
+            const pickerId = layerName === 'input' ? 'color-input' : `color-${layerName}`;
+            const colorPicker = document.getElementById(pickerId);
+            if (colorPicker) {
+                colorPicker.value = initialColor;
+            }
+
+            layers[layerName] = L.geoJSON(geojsonData, {
+                style: defaultStyle,
+                onEachFeature: function(feature, layer) {
+                    const props = feature.properties || {};
+                    const plotNum = String(props.plot_number || '');
+                    
+                    // Cache plot center coordinates for search zooming
+                    if (layer.getBounds && plotNum) {
+                        const bounds = layer.getBounds();
+                        if (bounds.isValid()) {
+                            plotCenterMapping[plotNum] = bounds.getCenter();
+                        }
+                    }
+
+                    // Bind Popup
+                    let popupContent = `<div class="popup-title">Plot #${plotNum}</div>`;
+                    if (props.village) popupContent += `<div class="popup-row"><b>Village:</b> ${props.village}</div>`;
+                    if (props.recorded_area_ha) popupContent += `<div class="popup-row"><b>Rec Area:</b> ${props.recorded_area_ha} Ha</div>`;
+                    if (props.status) popupContent += `<div class="popup-row"><b>Status:</b> ${props.status}</div>`;
+                    if (props.confidence !== undefined) popupContent += `<div class="popup-row"><b>Conf:</b> ${(props.confidence * 100).toFixed(0)}%</div>`;
+                    
+                    layer.bindPopup(popupContent, { closeButton: false });
+
+                    // Click and hover interaction
+                    layer.on({
+                        click: function(e) {
+                            selectPlot(plotNum, feature, layerName);
+                            // Avoid bubble triggers
+                            L.DomEvent.stopPropagation(e);
+                        },
+                        mouseover: function() {
+                            if (selectedFeatureId !== plotNum) {
+                                layer.setStyle({ weight: defaultStyle.weight + 1.5 });
+                            }
+                        },
+                        mouseout: function() {
+                            if (selectedFeatureId !== plotNum) {
+                                layers[layerName].resetStyle(layer);
+                            }
+                        }
+                    });
+                }
+            }).addTo(map);
+
+            // Trigger reset styling helper
+            layers[layerName].defaultStyle = defaultStyle;
+        }
+
+
+        // Handle Plot Selection & Details panel
+        function selectPlot(plotNum, feature, sourceLayer) {
+            selectedFeatureId = plotNum;
+            document.getElementById('search-input').value = plotNum;
+            document.getElementById('clear-search-btn').style.display = 'block';
+
+            // Reset all styles first
+            ['input', 'predictions', 'truths'].forEach(lName => {
+                if (layers[lName]) {
+                    layers[lName].eachLayer(layer => {
+                        layers[lName].resetStyle(layer);
+                    });
+                }
+            });
+
+            // Highlight selected plot on the layer clicked (or input by default)
+            let selectedLayerObj = null;
+            ['predictions', 'truths', 'input'].forEach(lName => {
+                if (layers[lName] && !selectedLayerObj) {
+                    layers[lName].eachLayer(layer => {
+                        if (String(layer.feature.properties.plot_number) === String(plotNum)) {
+                            layer.setStyle(highlightStyle);
+                            selectedLayerObj = layer;
+                        }
+                    });
+                }
+            });
+
+            // Populate Sidebar details
+            const props = feature.properties || {};
+            document.getElementById('detail-plot-num').innerText = plotNum;
+            
+            // Map Area display
+            const mapArea = props.map_area_sqm 
+                ? `${props.map_area_sqm.toLocaleString()} m² (${(props.map_area_sqm / 10000).toFixed(2)} Ha)`
+                : '-';
+            document.getElementById('detail-map-area').innerText = mapArea;
+
+            // Recorded Area display
+            const recArea = props.recorded_area_ha 
+                ? `${props.recorded_area_ha} Ha (${(props.recorded_area_ha * 10000).toLocaleString()} m²)`
+                : '-';
+            document.getElementById('detail-recorded-area').innerText = recArea;
+
+            // Pot Kharaba display
+            const potKhar = props.pot_kharaba_ha !== undefined
+                ? `${props.pot_kharaba_ha} Ha`
+                : '-';
+            document.getElementById('detail-pot-kharaba').innerText = potKhar;
+
+            // Status details
+            const statusBadge = document.getElementById('detail-status');
+            const status = props.status || (sourceLayer === 'predictions' ? 'corrected' : 'original');
+            statusBadge.innerText = status;
+            statusBadge.className = 'badge-status ' + status.toLowerCase();
+
+            // Confidence display
+            const confRow = document.getElementById('detail-row-conf');
+            if (props.confidence !== undefined) {
+                confRow.style.display = 'flex';
+                document.getElementById('detail-conf').innerText = `${(props.confidence * 100).toFixed(0)}%`;
+            } else {
+                confRow.style.display = 'none';
+            }
+
+            // Method Note display
+            const noteRow = document.getElementById('detail-row-note');
+            if (props.method_note) {
+                noteRow.style.display = 'flex';
+                document.getElementById('detail-note').innerText = props.method_note;
+            } else {
+                noteRow.style.display = 'none';
+            }
+
+            // Landholders List
+            const holdingsList = document.getElementById('detail-holdings-list');
+            holdingsList.innerHTML = '';
+            
+            let holdings = [];
+            if (props.surveys && props.surveys.length > 0) {
+                props.surveys.forEach(srv => {
+                    if (srv.holdings) {
+                        srv.holdings.forEach(hold => {
+                            holdings.push({
+                                name: hold.holder || 'Unknown',
+                                area: hold.area_ha !== undefined ? `${hold.area_ha} Ha` : '-',
+                                survey: srv.survey_no || '-'
+                            });
+                        });
+                    }
+                });
+            }
+
+            if (holdings.length > 0) {
+                document.getElementById('detail-holdings-box').style.display = 'block';
+                holdings.forEach(h => {
+                    const row = document.createElement('div');
+                    row.className = 'holding-item';
+                    row.innerHTML = `
+                        <span style="font-weight: 500;">${h.name} <small style="color:var(--text-secondary);">(S.${h.survey})</small></span>
+                        <span style="font-family:monospace; color:var(--accent-cyan);">${h.area}</span>
+                    `;
+                    holdingsList.appendChild(row);
+                });
+            } else {
+                document.getElementById('detail-holdings-box').style.display = 'none';
+            }
+
+            // Show details card
+            document.getElementById('detail-card').style.display = 'block';
+        }
+
+        // Opacity and Visibility Management
+        function toggleLayer(layerName) {
+            const check = document.getElementById(`check-${layerName}-tif`) || document.getElementById(`check-${layerName}-geojson`) || document.getElementById(`check-${layerName}`);
+            if (!layers[layerName]) return;
+
+            if (check.checked) {
+                map.addLayer(layers[layerName]);
+            } else {
+                map.removeLayer(layers[layerName]);
+            }
+        }
+
+        function updateOpacity(layerName, val) {
+            const opacity = val / 100;
+            const valEl = document.getElementById(`val-${layerName}-tif`) || document.getElementById(`val-${layerName}-geojson`) || document.getElementById(`val-${layerName}`);
+            if (valEl) valEl.innerText = `${val}%`;
+            
+            if (!layers[layerName]) return;
+
+            if (layers[layerName].setOpacity) {
+                // For TileLayers
+                layers[layerName].setOpacity(opacity);
+            } else if (layers[layerName].setStyle) {
+                // For GeoJSON layers
+                layers[layerName].setStyle({
+                    fillOpacity: opacity * (layers[layerName].defaultStyle.fillOpacity || 0.1),
+                    opacity: opacity
+                });
+            }
+        }
+
+        // Comparison Presets
+        function applyPreset(presetName) {
+            // Helper to set inputs UI and call update functions
+            const setLayerState = (name, checked, opacityVal) => {
+                const check = document.getElementById(`check-${name}-tif`) || document.getElementById(`check-${name}-geojson`) || document.getElementById(`check-${name}`);
+                const slider = document.getElementById(`slide-${name}-tif`) || document.getElementById(`slide-${name}-geojson`) || document.getElementById(`slide-${name}`);
+                const valText = document.getElementById(`val-${name}-tif`) || document.getElementById(`val-${name}-geojson`) || document.getElementById(`val-${name}`);
+                
+                if (check) check.checked = checked;
+                if (slider) slider.value = opacityVal;
+                if (valText) valText.innerText = `${opacityVal}%`;
+
+                if (layers[name]) {
+                    if (checked) {
+                        map.addLayer(layers[name]);
+                        if (layers[name].setOpacity) layers[name].setOpacity(opacityVal / 100);
+                        if (layers[name].setStyle) layers[name].setStyle({
+                            fillOpacity: (opacityVal / 100) * (layers[name].defaultStyle.fillOpacity || 0.1),
+                            opacity: opacityVal / 100
+                        });
+                    } else {
+                        map.removeLayer(layers[name]);
+                    }
+                }
+            };
+
+            // Remove active style from all presets
+            document.querySelectorAll('.preset-buttons .btn').forEach(b => b.classList.remove('active'));
+
+            if (presetName === 'sat-vs-cad') {
+                // Local satellite imagery (100%), boundaries (0%), original cadastre (80%), predictions/truths hidden
+                setLayerState('imagery', true, 100);
+                setLayerState('boundaries', false, 0);
+                setLayerState('input', true, 100);
+                setLayerState('predictions', false, 0);
+                setLayerState('truths', false, 0);
+                event.target.classList.add('active');
+            } else if (presetName === 'hints-vs-cad') {
+                // Boundaries (100%), imagery (20%), original cadastre (100%), others hidden
+                setLayerState('imagery', true, 20);
+                setLayerState('boundaries', true, 100);
+                setLayerState('input', true, 100);
+                setLayerState('predictions', false, 0);
+                setLayerState('truths', false, 0);
+                event.target.classList.add('active');
+            } else if (presetName === 'compare-cad') {
+                // Imagery (100%), original cadastre (80%), predictions/truths visible (80%)
+                setLayerState('imagery', true, 100);
+                setLayerState('boundaries', false, 0);
+                setLayerState('input', true, 80);
+                setLayerState('predictions', true, 80);
+                setLayerState('truths', true, 80);
+                event.target.classList.add('active');
+            } else if (presetName === 'reset') {
+                // Default stack values
+                setLayerState('imagery', true, 100);
+                setLayerState('boundaries', true, 60);
+                setLayerState('input', true, 80);
+                setLayerState('predictions', true, 80);
+                setLayerState('truths', true, 90);
+            }
+        }
+
+        // Search Bar Functionality
+        function onSearchChange(query) {
+            const box = document.getElementById('suggestions-box');
+            const clearBtn = document.getElementById('clear-search-btn');
+            
+            if (!query.trim()) {
+                box.style.display = 'none';
+                clearBtn.style.display = 'none';
+                return;
+            }
+
+            clearBtn.style.display = 'block';
+
+            // Filter plots matching the query
+            const matches = Object.keys(plotCenterMapping)
+                .filter(num => num.toLowerCase().includes(query.toLowerCase()))
+                .slice(0, 10); // cap at 10
+
+            if (matches.length > 0) {
+                box.innerHTML = '';
+                matches.forEach(m => {
+                    const item = document.createElement('div');
+                    item.className = 'suggestion-item';
+                    item.innerText = `Plot #${m}`;
+                    item.onclick = function() {
+                        zoomToPlot(m);
+                        box.style.display = 'none';
+                    };
+                    box.appendChild(item);
+                });
+                box.style.display = 'block';
+            } else {
+                box.style.display = 'none';
+            }
+        }
+
+        function zoomToPlot(plotNum) {
+            const center = plotCenterMapping[plotNum];
+            if (!center) return;
+
+            // Select plot details from input layer
+            let foundFeature = null;
+            let foundLayerName = 'input';
+            
+            ['predictions', 'truths', 'input'].forEach(lName => {
+                if (layers[lName] && !foundFeature) {
+                    layers[lName].eachLayer(layer => {
+                        if (String(layer.feature.properties.plot_number) === String(plotNum)) {
+                            foundFeature = layer.feature;
+                            foundLayerName = lName;
+                        }
+                    });
+                }
+            });
+
+            if (foundFeature) {
+                // Zoom in close to inspect details
+                map.setView(center, 18);
+                selectPlot(plotNum, foundFeature, foundLayerName);
+                
+                // Highlight on map
+                ['predictions', 'truths', 'input'].forEach(lName => {
+                    if (layers[lName]) {
+                        layers[lName].eachLayer(layer => {
+                            if (String(layer.feature.properties.plot_number) === String(plotNum)) {
+                                layer.openPopup();
+                            }
+                        });
+                    }
+                });
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('suggestions-box').style.display = 'none';
+            document.getElementById('clear-search-btn').style.display = 'none';
+            document.getElementById('detail-card').style.display = 'none';
+            selectedFeatureId = null;
+
+            // Reset all layer styles
+            ['input', 'predictions', 'truths'].forEach(lName => {
+                if (layers[lName]) {
+                    layers[lName].eachLayer(layer => {
+                        layers[lName].resetStyle(layer);
+                    });
+                }
+            });
+            map.closePopup();
+        }
+
+        // Setup Drag & Drop offline support
+        function setupDragAndDrop() {
+            const zone = document.getElementById('drop-zone');
+            
+            // Prevent default drag behaviors
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                zone.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false);
+            });
+
+            // Highlight zone when item dragged over it
+            ['dragenter', 'dragover'].forEach(eventName => {
+                zone.addEventListener(eventName, () => zone.classList.add('hover'), false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                zone.addEventListener(eventName, () => zone.classList.remove('hover'), false);
+            });
+
+            // Handle dropped files
+            zone.addEventListener('drop', handleDrop, false);
+        }
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFallbackFiles(files);
+        }
+
+        // Custom Layer Management
+        let customLayerCount = 0;
+        let customLayers = {};
+
+        function loadCustomGeoJsonFile(files) {
+            handleFallbackFiles(files);
+        }
+
+        function addCustomLayer(geojson, filename) {
+            const id = 'custom_' + customLayerCount++;
+            
+            // Nice palette of initial colors for custom layers
+            const colors = ['#a855f7', '#f97316', '#eab308', '#ec4899', '#3b82f6', '#10b981'];
+            const color = colors[customLayerCount % colors.length];
+            
+            const style = { color: color, weight: 2.0, fillOpacity: 0.15 };
+            
+            try {
+                const layer = L.geoJSON(geojson, {
+                    style: style,
+                    onEachFeature: function(feature, layerObj) {
+                        if (feature.properties) {
+                            let popupContent = `<div class="popup-title">${filename}</div>`;
+                            for (const key in feature.properties) {
+                                popupContent += `<div class="popup-row"><b>${key}:</b> ${feature.properties[key]}</div>`;
+                            }
+                            layerObj.bindPopup(popupContent);
+                        }
+                    }
+                }).addTo(map);
+                
+                customLayers[id] = {
+                    layer: layer,
+                    name: filename,
+                    color: color,
+                    opacity: 80,
+                    defaultStyle: style
+                };
+                
+                // Remove the "no custom layers" warning message
+                const emptyMsg = document.getElementById('no-custom-layers');
+                if (emptyMsg) emptyMsg.style.display = 'none';
+                
+                // Append control row in custom layers list in the sidebar
+                const list = document.getElementById('custom-layers-list');
+                const row = document.createElement('div');
+                row.className = 'control-row custom-layer-row';
+                row.id = `row-${id}`;
+                row.innerHTML = `
+                    <div class="control-header">
+                        <label class="layer-label" style="display:flex; align-items:center; width:100%; justify-content:space-between;">
+                            <span style="display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px;">
+                                <input type="checkbox" id="check-${id}" checked onchange="toggleCustomLayer('${id}')">
+                                <span class="layer-color-dot" id="dot-${id}" style="background:${color};"></span>
+                                <span title="${filename}">${filename}</span>
+                            </span>
+                            <button class="delete-layer-btn" onclick="deleteCustomLayer('${id}')" style="background:none; border:none; color:var(--text-secondary); cursor:pointer; padding:0 4px; font-size:12px;">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </label>
+                    </div>
+                    <div class="slider-container" style="display:flex; align-items:center; gap:8px;">
+                        <input type="range" id="slide-${id}" min="0" max="100" value="80" oninput="updateCustomOpacity('${id}', this.value)" style="flex-grow:1;">
+                        <span class="slider-val" id="val-${id}" style="width:32px; text-align:right;">80%</span>
+                        <input type="color" class="color-picker" id="color-${id}" value="${color}" onchange="updateCustomColor('${id}', this.value)">
+                    </div>
+                `;
+                list.appendChild(row);
+                
+                // Zoom map to the custom layer
+                if (layer.getBounds && layer.getBounds().isValid()) {
+                    map.fitBounds(layer.getBounds());
+                }
+            } catch (err) {
+                alert(`Error loading ${filename} on the map.`);
+                console.error(err);
+            }
+        }
+
+        function toggleCustomLayer(id) {
+            const check = document.getElementById(`check-${id}`);
+            const item = customLayers[id];
+            if (!item) return;
+            if (check.checked) {
+                map.addLayer(item.layer);
+            } else {
+                map.removeLayer(item.layer);
+            }
+        }
+
+        function updateCustomOpacity(id, val) {
+            const item = customLayers[id];
+            if (!item) return;
+            item.opacity = val;
+            const opacity = val / 100;
+            const valEl = document.getElementById(`val-${id}`);
+            if (valEl) valEl.innerText = `${val}%`;
+            
+            item.layer.setStyle({
+                fillOpacity: opacity * 0.15,
+                opacity: opacity
+            });
+        }
+
+        function updateCustomColor(id, color) {
+            const item = customLayers[id];
+            if (!item) return;
+            item.color = color;
+            item.defaultStyle.color = color;
+            item.layer.setStyle({ color: color });
+            
+            const dot = document.getElementById(`dot-${id}`);
+            if (dot) dot.style.backgroundColor = color;
+        }
+
+        function deleteCustomLayer(id) {
+            const item = customLayers[id];
+            if (!item) return;
+            
+            map.removeLayer(item.layer);
+            delete customLayers[id];
+            
+            const row = document.getElementById(`row-${id}`);
+            if (row) row.remove();
+            
+            // If no custom layers left, show empty message
+            if (Object.keys(customLayers).length === 0) {
+                const emptyMsg = document.getElementById('no-custom-layers');
+                if (emptyMsg) emptyMsg.style.display = 'block';
+            }
+        }
+
+        function handleFallbackFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    try {
+                        const geojson = JSON.parse(e.target.result);
+                        const name = file.name.toLowerCase();
+                        
+                        const isMainVector = name.includes('input') || name.includes('predictions') || name.includes('output') || name.includes('pred') || name.includes('truth') || name.includes('example');
+                        const isApiOffline = document.getElementById('api-alert').style.display === 'flex';
+
+                        // If offline and it's one of the main vector layers, map it to the corresponding slot
+                        if (isApiOffline && isMainVector) {
+                            let layerType = 'input';
+                            let style = { color: '#ef4444', weight: 2.0, fillOpacity: 0.1 };
+                            
+                            if (name.includes('predictions') || name.includes('output') || name.includes('pred')) {
+                                layerType = 'predictions';
+                                style = { color: '#10b981', weight: 2.0, fillOpacity: 0.08 };
+                                document.getElementById('row-predictions').style.display = 'block';
+                            } else if (name.includes('truth') || name.includes('example')) {
+                                layerType = 'truths';
+                                style = { color: '#3b82f6', weight: 2.5, fillOpacity: 0.1 };
+                                document.getElementById('row-truths').style.display = 'block';
+                            }
+                            
+                            renderGeoJsonLayer(layerType, geojson, { style: style });
+                            
+                            const layer = layers[layerType];
+                            if (layer.getBounds && layer.getBounds().isValid()) {
+                                map.fitBounds(layer.getBounds());
+                                const count = geojson.features ? geojson.features.length : 0;
+                                document.getElementById('val-total-plots').innerText = count;
+                                document.getElementById('val-village-name').innerText = file.name.slice(0, 15) + '...';
+                            }
+                        } else {
+                            // API is online, or this is a custom imported GeoJSON (e.g. SAM outputs)
+                            addCustomLayer(geojson, file.name);
+                        }
+                    } catch (err) {
+                        alert(`Error parsing ${file.name}: Make sure it is a valid GeoJSON file.`);
+                        console.error(err);
+                    }
+                };
+                
+                reader.readAsText(file);
+            }
+        }
+    </script>
+</body>
+</html>
